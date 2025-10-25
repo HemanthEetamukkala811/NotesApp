@@ -1,0 +1,17 @@
+.low-priority {
+    background-color: #d4edda;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.medium-priority {
+    background-color: #fff3cd;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.high-priority {
+    background-color: #f8d7da;
+    padding: 10px;
+    margin-bottom: 10px;
+}

@@ -1,0 +1,135 @@
+@page "/notes"
+@using NotesApp.Models
+@inject NotesApp.Data.AppDbContext Db
+
+<h1>Notes</h1>
+
+<EditForm Model="@newNote" OnValidSubmit="AddNote">
+    <div>
+        <label>Title:</label>
+        <InputText @bind-Value="newNote.Title" />
+    </div>
+    <div>
+        <label>Content:</label>
+        <InputTextArea @bind-Value="newNote.Content" />
+    </div>
+    <div>
+        <label>Priority:</label>
+        <InputSelect @bind-Value="newNote.Priority">
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+        </InputSelect>
+    </div>
+    <button type="submit">Add Note</button>
+</EditForm>
+
+<hr />
+
+@if (notes != null && notes.Any())
+{
+    @foreach (var note in notes)
+    {
+        <div class="@GetPriorityClass(note.Priority)">
+            <h3>@note.Title</h3>
+            <p>@note.Content</p>
+            <small>@note.CreatedAt.ToString("g")</small>
+
+            <button @onclick="() => EditNote(note)">Edit</button>
+            <button @onclick="() => DeleteNote(note.Id)">Delete</button>
+        </div>
+    }
+}
+
+@if (editNote != null)
+{
+    <h2>Edit Note</h2>
+    <EditForm Model="@editNote" OnValidSubmit="UpdateNote">
+        <div>
+            <label>Title:</label>
+            <InputText @bind-Value="editNote.Title" />
+        </div>
+        <div>
+            <label>Content:</label>
+            <InputTextArea @bind-Value="editNote.Content" />
+        </div>
+        <div>
+            <label>Priority:</label>
+            <InputSelect @bind-Value="editNote.Priority">
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+            </InputSelect>
+        </div>
+        <button type="submit">Save Changes</button>
+    </EditForm>
+}
+
+@code {
+    private Note newNote = new Note();
+    private Note editNote;
+    private List<Note> notes;
+
+    protected override void OnInitialized()
+    {
+        LoadNotes();
+    }
+
+    private void LoadNotes()
+    {
+        notes = Db.Notes.OrderByDescending(n => n.CreatedAt).ToList();
+    }
+
+    private void AddNote()
+    {
+        Db.Notes.Add(newNote);
+        Db.SaveChanges();
+        newNote = new Note();
+        LoadNotes();
+    }
+
+    private void EditNote(Note note)
+    {
+        editNote = new Note
+        {
+            Id = note.Id,
+            Title = note.Title,
+            Content = note.Content,
+            Priority = note.Priority
+        };
+    }
+
+    private void UpdateNote()
+    {
+        var existing = Db.Notes.Find(editNote.Id);
+        if (existing != null)
+        {
+            existing.Title = editNote.Title;
+            existing.Content = editNote.Content;
+            existing.Priority = editNote.Priority;
+            Db.SaveChanges();
+        }
+        editNote = null;
+        LoadNotes();
+    }
+
+    private void DeleteNote(int id)
+    {
+        var note = Db.Notes.Find(id);
+        if (note != null)
+        {
+            Db.Notes.Remove(note);
+            Db.SaveChanges();
+        }
+        LoadNotes();
+    }
+
+    private string GetPriorityClass(PriorityLevel priority) =>
+        priority switch
+        {
+            PriorityLevel.Low => "low-priority",
+            PriorityLevel.Medium => "medium-priority",
+            PriorityLevel.High => "high-priority",
+            _ => ""
+        };
+}
